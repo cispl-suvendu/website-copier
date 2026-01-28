@@ -11,17 +11,31 @@ function FileTree() {
     const eventSource = new EventSource("/api/logs");
 
     eventSource.onmessage = (event) => {
-      const message = event.data;
+      let message = event.data;
+
+      // Try JSON parse (safe)
+      try {
+        const parsed = JSON.parse(event.data);
+        if (parsed?.message) {
+          message = parsed.message;
+        }
+      } catch {
+        // not JSON, ignore
+      }
+
       setLogs(prev => [...prev, message]);
 
-      if (message.includes("Domain folder:")) {
-        setDomain(message.split(":")[1].trim());
+      // ✅ Extract domain safely
+      const match = message.match(/Domain folder:\s*(.+)/);
+      if (match && match[1]) {
+        setDomain(match[1].trim());
       }
 
       if (message.includes("ZIP archive ready")) {
         setZipReady(true);
       }
     };
+
   }, []);
 
   return (
